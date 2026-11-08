@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parabel-Labor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout: Karopapier-Graph als Hauptfläche links, Regler wie Buntstifte rechts; schmal: Graph bleibt beim Scrollen oben stehen. */
+:root {
+  --paper: #eef2f7; --sheet: #ffffff; --ink: #14233a; --muted: #4f5f75;
+  --line: #c9d4e2; --grid: #d6e1ee; --grid-major: #aebfd4; --track: #d3dce8;
+  --graph: #1546c8; --ghost: #a3b0c2; --target: #14233a;
+  --pa: #c2185b; --pb: #6a3fb5; --pc: #2a7a33; --pd: #00766a; --pe: #b05600;
+  --ok: #1d7a3e; --ok-bg: #e2f4e8; --warn: #9a4b00; --warn-bg: #fdf0df;
+  --font-ui: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1726; --sheet: #172238; --ink: #edf2fa; --muted: #a9b7ca;
+    --line: #33435e; --grid: #263550; --grid-major: #3f5273; --track: #33435e;
+    --graph: #7fb0ff; --ghost: #66768e; --target: #edf2fa;
+    --pa: #ff7fac; --pb: #bba0ff; --pc: #8bdc90; --pd: #55d6c5; --pe: #ffb65c;
+    --ok: #8fe3ab; --ok-bg: #173a29; --warn: #ffc27a; --warn-bg: #3f2c14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1726; --sheet: #172238; --ink: #edf2fa; --muted: #a9b7ca;
+  --line: #33435e; --grid: #263550; --grid-major: #3f5273; --track: #33435e;
+  --graph: #7fb0ff; --ghost: #66768e; --target: #edf2fa;
+  --pa: #ff7fac; --pb: #bba0ff; --pc: #8bdc90; --pd: #55d6c5; --pe: #ffb65c;
+  --ok: #8fe3ab; --ok-bg: #173a29; --warn: #ffc27a; --warn-bg: #3f2c14;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 18px/1.4 var(--font-ui); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--graph); outline-offset: 2px; }
+i { font-style: italic; }
+
+.app {
+  height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px;
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.brand { margin: 0; font: italic 600 26px/1 var(--font-math); white-space: nowrap; }
+.tabs { display: flex; gap: 6px; flex: 1 1 auto; flex-wrap: wrap; }
+.tab {
+  min-height: 48px; padding: 6px 16px; background: transparent; border: 2px solid transparent;
+  border-radius: 6px; font: 400 22px/1.1 var(--font-math); cursor: pointer; white-space: nowrap;
+}
+.tab:hover { background: var(--sheet); }
+.tab[aria-selected="true"] { background: var(--sheet); border-color: var(--ink); font-weight: 600; }
+.btn {
+  min-height: 48px; padding: 8px 16px; background: var(--sheet); border: 2px solid var(--line);
+  border-radius: 6px; font-weight: 700; cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn[aria-expanded="true"], .btn.primary { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.btn.small { min-height: 44px; padding: 6px 12px; font-size: 16px; }
+
+.work { display: grid; grid-template-columns: minmax(0, 1fr) clamp(350px, 31vw, 450px); gap: 16px; min-height: 0; }
+.stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; min-height: 0; min-width: 0; }
+.eqband { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; min-width: 0; }
+.equation { font: 400 clamp(30px, 3.6vw, 54px)/1.15 var(--font-math); white-space: nowrap; overflow-x: auto; max-width: 100%; }
+.pv { font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 28px; height: 0; border-top: 4px solid var(--graph); }
+.plot { position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--sheet); }
+#graph { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.panel { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; min-width: 0; padding-right: 4px; }
+.panel h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.block + .block { border-top: 1px solid var(--line); padding-top: 12px; }
+
+.param { --from: 50%; --to: 50%; }
+.param-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.param-head label { display: flex; align-items: baseline; gap: 9px; }
+.letter { font: italic 600 30px/1 var(--font-math); color: var(--c); }
+.pname { color: var(--muted); font-size: 16px; }
+.param output { font: 600 28px/1 var(--font-math); color: var(--c); font-variant-numeric: tabular-nums; }
+.param-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; }
+.step {
+  width: 48px; height: 48px; padding: 0; background: var(--sheet); border: 2px solid var(--line);
+  border-radius: 6px; font: 600 26px/1 var(--font-math); cursor: pointer; touch-action: manipulation;
+}
+.step:hover:not(:disabled) { border-color: var(--c); color: var(--c); }
+.step:disabled { opacity: .4; cursor: default; }
+.scale { grid-column: 2; display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-top: -7px; padding-inline: 8px; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 48px; margin: 0;
+  background: transparent; cursor: grab; touch-action: none;
+}
+input[type="range"]:active { cursor: grabbing; }
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px; border-radius: 5px;
+  background: linear-gradient(to right, var(--track) var(--from), var(--c) var(--from), var(--c) var(--to), var(--track) var(--to));
+}
+input[type="range"]::-moz-range-track {
+  height: 10px; border-radius: 5px;
+  background: linear-gradient(to right, var(--track) var(--from), var(--c) var(--from), var(--c) var(--to), var(--track) var(--to));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 36px; height: 36px; margin-top: -13px; border-radius: 50%;
+  background: var(--sheet); border: 5px solid var(--c);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--sheet); border: 5px solid var(--c);
+}
+
+.notice { margin: 0; padding: 10px 12px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-weight: 700; }
+.facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.facts .math { font: 600 20px/1.3 var(--font-math); }
+
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 8px; border: 2px solid var(--line); border-radius: 6px; background: var(--sheet); cursor: pointer; font-size: 16px; }
+.toggle:has(input:checked) { border-color: var(--ink); font-weight: 700; }
+.toggle input { width: 22px; height: 22px; margin: 0; accent-color: var(--graph); }
+
+.tasks { background: var(--sheet); border: 2px solid var(--ink); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.tasks-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tasks-nav { display: flex; gap: 6px; }
+.tasks p { margin: 0; }
+.task-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.feedback { padding: 8px 12px; border-radius: 6px; font-weight: 700; }
+.feedback.ok { background: var(--ok-bg); color: var(--ok); }
+.feedback.no { background: var(--warn-bg); color: var(--warn); }
+
+dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100% - 32px); padding: 0; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgba(10, 18, 32, .55); }
+.dlg { display: flex; flex-direction: column; gap: 14px; padding: 18px; }
+.dlg h2 { margin: 0; font: italic 600 26px/1.1 var(--font-math); }
+.dlg h3 { margin: 0; font-size: 18px; }
+.dlg p { margin: 0; color: var(--muted); }
+.ed-row { display: grid; gap: 8px; padding: 12px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
+.ed-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ed-list { display: flex; flex-direction: column; gap: 10px; }
+.ed-params { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.ed-params label { display: inline-flex; align-items: center; gap: 7px; }
+select, textarea, input[type="number"] { background: var(--paper); border: 2px solid var(--line); border-radius: 6px; padding: 8px; min-height: 44px; }
+input[type="number"] { width: 92px; }
+textarea { width: 100%; resize: vertical; }
+.ed-section { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ed-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ed-msg { font-weight: 700; color: var(--warn) !important; }
+.ed-msg.good { color: var(--ok) !important; }
+.code { font-family: Consolas, ui-monospace, monospace; font-size: 14px; }
+
+@media (max-width: 860px) {
+  html, body, .app { height: auto; }
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .stage { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); padding-bottom: 8px; }
+  .plot { height: min(44vh, 92vw); }
+  .panel { overflow: visible; padding-right: 0; }
+  .legend { font-size: 14px; }
+  .tab { font-size: 19px; padding: 6px 10px; }
+  .tab-fx { display: none; }
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <h1 class="brand">Parabel-Labor</h1>
+    <div class="tabs" role="tablist" aria-label="Form der Funktionsgleichung">
+      <button class="tab" role="tab" id="tab-1" data-mode="1" type="button"><span class="tab-fx"><i>f</i>(<i>x</i>) = </span><i style="color:var(--pa)">a</i><i>x</i>² + <i style="color:var(--pe)">e</i></button>
+      <button class="tab" role="tab" id="tab-2" data-mode="2" type="button"><span class="tab-fx"><i>f</i>(<i>x</i>) = </span><i style="color:var(--pa)">a</i>(<i>x</i> − <i style="color:var(--pd)">d</i>)² + <i style="color:var(--pe)">e</i></button>
+      <button class="tab" role="tab" id="tab-3" data-mode="3" type="button"><span class="tab-fx"><i>f</i>(<i>x</i>) = </span><i style="color:var(--pa)">a</i><i>x</i>² + <i style="color:var(--pb)">b</i><i>x</i> + <i style="color:var(--pc)">c</i></button>
+    </div>
+    <button class="btn" id="reset" type="button">Regler zurücksetzen</button>
+    <button class="btn" id="tasksToggle" type="button" aria-expanded="false" aria-controls="taskPanel">Aufgaben</button>
+  </header>
+
+  <main class="work">
+    <section class="stage" aria-label="Graph">
+      <div class="eqband">
+        <div class="equation" id="equation"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="plot" id="plot"><canvas id="graph" role="img"></canvas></div>
+    </section>
+
+    <aside class="panel">
+      <section class="tasks" id="taskPanel" aria-label="Aufgabe" hidden>
+        <div class="tasks-head">
+          <h2 id="taskPos">Aufgabe</h2>
+          <div class="tasks-nav">
+            <button class="btn small" id="taskPrev" type="button" aria-label="Vorherige Aufgabe">‹</button>
+            <button class="btn small" id="taskNext" type="button" aria-label="Nächste Aufgabe">›</button>
+          </div>
+        </div>
+        <p id="taskText"></p>
+        <div class="task-actions">
+          <button class="btn small primary" id="taskCheck" type="button">Prüfen</button>
+          <button class="btn small" id="taskEdit" type="button">Aufgaben bearbeiten</button>
+        </div>
+        <p class="feedback" id="taskFeedback" role="status" hidden></p>
+      </section>
+
+      <section class="block" id="sliders" aria-label="Regler"></section>
+
+      <section class="block">
+        <h2>Vergleich mit der Normalparabel</h2>
+        <p class="notice" id="zeroNotice" hidden>Für a = 0 fällt der quadratische Teil weg. Der Graph ist eine Gerade und keine Parabel.</p>
+        <dl class="facts" id="facts"></dl>
+      </section>
+
+      <section class="block">
+        <h2>Zusatzanzeigen</h2>
+        <div class="toggles" id="toggles"></div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<dialog id="editor" aria-labelledby="edTitle">
+  <div class="dlg">
+    <h2 id="edTitle">Aufgaben bearbeiten</h2>
+    <p>Jede Aufgabe zeigt eine gestrichelte Zielparabel. Die Zielwerte legen fest, wie sie aussieht. Eigene Aufgaben werden nur auf diesem Gerät gespeichert.</p>
+    <div class="ed-list" id="edList"></div>
+    <div class="ed-foot" style="justify-content:flex-start">
+      <button class="btn small" id="edAdd" type="button">Aufgabe hinzufügen</button>
+      <button class="btn small" id="edSamples" type="button">Beispielaufgaben wiederherstellen</button>
+    </div>
+    <div class="ed-section">
+      <h3>Aufgaben weitergeben</h3>
+      <p>Erstelle einen Code und schicke ihn an die Klasse. Auf den Tablets wird er unten eingefügt.</p>
+      <button class="btn small" id="edMakeCode" type="button" style="align-self:flex-start">Code erstellen und kopieren</button>
+      <textarea class="code" id="edCodeOut" rows="3" readonly aria-label="Erstellter Aufgaben-Code"></textarea>
+    </div>
+    <div class="ed-section">
+      <h3>Aufgaben aus einem Code übernehmen</h3>
+      <p>Das ersetzt alle Aufgaben auf diesem Gerät.</p>
+      <textarea class="code" id="edCodeIn" rows="3" aria-label="Aufgaben-Code einfügen" placeholder="Code hier einfügen"></textarea>
+      <button class="btn small" id="edImport" type="button" style="align-self:flex-start">Code übernehmen</button>
+    </div>
+    <p class="ed-msg" id="edMsg" role="status" hidden></p>
+    <div class="ed-foot">
+      <button class="btn" id="edCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="edSave" type="button">Speichern</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+  document.documentElement.lang = 'de';
+
+  const MODES = { 1: ['a', 'e'], 2: ['a', 'd', 'e'], 3: ['a', 'b', 'c'] };
+  const FORM_TEXT = { 1: 'f(x) = ax² + e', 2: 'f(x) = a(x − d)² + e', 3: 'f(x) = ax² + bx + c' };
+  const RANGE = { a: [-5, 5], b: [-5, 5], c: [-5, 5], d: [-5, 5], e: [-5, 5] };
+  const STEP = 0.1;
+  const snap = v => Math.round(v * 10) / 10;
+  const onStep = v => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9;
+  const DEFAULTS = { a: 1, b: 0, c: 0, d: 0, e: 0 };
+  const NAMES = { a: 'Streckfaktor', b: 'Parameter', c: 'Parameter', d: 'Parameter', e: 'Parameter' };
+  const MINUS = '−';
+  const STORE_KEY = 'parabel-labor-aufgaben-v1';
+  const CODE_PREFIX = 'PARABEL1-';
+
+  const SAMPLE_TASKS = [
+    { mode: 1, text: 'Stelle die Regler so ein, dass dein Graph die gestrichelte Parabel genau trifft.', target: { a: 2, e: -3 } },
+    { mode: 1, text: 'Diese Parabel ist nach unten geöffnet. Finde a und e.', target: { a: -1, e: 4 } },
+    { mode: 1, text: 'Diese Parabel ist gestaucht. Treffe sie genau.', target: { a: 0.5, e: -2 } },
+    { mode: 2, text: 'Diese Parabel hat dieselbe Form wie die Normalparabel. Finde die Verschiebung.', target: { a: 1, d: 2, e: -1 } },
+    { mode: 2, text: 'Lies zuerst den Scheitelpunkt ab. Bestimme danach den Streckfaktor.', target: { a: -2, d: -1, e: 3 } },
+    { mode: 2, text: 'Treffe die gestrichelte Parabel. Achte auf das Vorzeichen von d.', target: { a: 0.5, d: 3, e: -4 } },
+    { mode: 3, text: 'Lies zuerst c am Graphen ab. Finde danach a und b.', target: { a: 1, b: -4, c: 3 } },
+    { mode: 3, text: 'Diese Parabel ist nach unten geöffnet. Finde a, b und c.', target: { a: -1, b: 2, c: 3 } },
+    { mode: 3, text: 'Treffe die gestrichelte Parabel genau.', target: { a: 2, b: 4, c: -1 } }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const clone = v => JSON.parse(JSON.stringify(v));
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    Object.entries(props || {}).forEach(([k, v]) => {
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k.startsWith('on')) el[k] = v;
+      else el.setAttribute(k, v);
+    });
+    el.append(...kids.flat());
+    return el;
+  }
+
+  /* ---------- Zahlen und Mathematik ---------- */
+  const round2 = x => Math.sign(x) * Math.round(Math.abs(x) * 100) / 100;
+  const isExact = x => Math.abs(x - round2(x)) < 1e-9;
+  function fmt(x) {
+    const r = round2(x);
+    if (r === 0) return '0';
+    return (r < 0 ? MINUS : '') + String(Math.abs(r)).replace('.', ',');
+  }
+  function coeffs(mode, p) {
+    if (mode === 1) return { A: p.a, B: 0, C: p.e };
+    if (mode === 2) return { A: p.a, B: -2 * p.a * p.d, C: p.a * p.d * p.d + p.e };
+    return { A: p.a, B: p.b, C: p.c };
+  }
+  const vertexOf = ({ A, B, C }) => ({ x: (-B / (2 * A)) + 0, y: C - B * B / (4 * A) });
+  function rootsOf({ A, B, C }) {
+    if (A === 0) {
+      if (B === 0) return C === 0 ? 'all' : [];
+      return [-C / B];
+    }
+    const D = B * B - 4 * A * C;
+    if (D < -1e-9) return [];
+    if (Math.abs(D) <= 1e-9) return [-B / (2 * A)];
+    const s = Math.sqrt(D);
+    return [(-B - s) / (2 * A), (-B + s) / (2 * A)].sort((u, v) => u - v);
+  }
+
+  /* ---------- Gleichung als Text ---------- */
+  const X = '<i>x</i>';
+  const FX = '<i>f</i>(<i>x</i>)';
+  function painter(colored) {
+    return (name, s) => colored ? `<span class="pv" style="color:var(--p${name})">${s}</span>` : s;
+  }
+  function lead(v, name, P) {
+    if (v === 1) return '';
+    if (v === -1) return P(name, MINUS);
+    return P(name, fmt(v));
+  }
+  function tail(v, name, P) {
+    if (v === 0) return '';
+    return ' ' + P(name, (v < 0 ? MINUS : '+') + ' ' + fmt(Math.abs(v)));
+  }
+  function vertexBody(a, d, e, P) {
+    if (a === 0) return e === 0 ? '0' : P('e', fmt(e));
+    const inner = d === 0 ? `${X}²` : `(${X} ${P('d', (d > 0 ? MINUS : '+') + ' ' + fmt(Math.abs(d)))})²`;
+    return lead(a, 'a', P) + inner + tail(e, 'e', P);
+  }
+  function normalBody(a, b, c, P) {
+    let out = '';
+    if (a !== 0) out += lead(a, 'a', P) + `${X}²`;
+    if (b !== 0) {
+      if (out) out += ' ' + P('b', (b < 0 ? MINUS : '+') + ' ' + (Math.abs(b) === 1 ? '' : fmt(Math.abs(b)))) + X;
+      else out += lead(b, 'b', P) + X;
+    }
+    if (c !== 0) out += out ? tail(c, 'c', P) : P('c', fmt(c));
+    return out || '0';
+  }
+  function equationHTML(mode, p) {
+    const P = painter(true);
+    const body = mode === 3 ? normalBody(p.a, p.b, p.c, P) : vertexBody(p.a, mode === 2 ? p.d : 0, p.e, P);
+    return `${FX} = ${body}`;
+  }
+
+  /* ---------- Zustand ---------- */
+  const freshParams = mode => Object.fromEntries(MODES[mode].map(k => [k, DEFAULTS[k]]));
+  const state = {
+    mode: 1,
+    p: { 1: freshParams(1), 2: freshParams(2), 3: freshParams(3) },
+    show: { vertex: true, axis: false, yint: false, roots: false, vform: false, trail: false },
+    tasksOpen: false,
+    idx: { 1: 0, 2: 0, 3: 0 },
+    feedback: null
+  };
+
+  function validateTask(t) {
+    if (![1, 2, 3].includes(t.mode)) return 'Die Form fehlt.';
+    if (typeof t.text !== 'string') return 'Der Text fehlt.';
+    for (const k of MODES[t.mode]) {
+      const v = t.target && t.target[k];
+      const [lo, hi] = RANGE[k];
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi || !onStep(v)) {
+        return `${k} muss zwischen ${fmt(lo)} und ${fmt(hi)} liegen, in Schritten von 0,1.`;
+      }
+    }
+    if (t.target.a === 0) return 'a darf nicht 0 sein, sonst ist die Zielkurve keine Parabel.';
+    return null;
+  }
+  function storeRead() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      const list = JSON.parse(raw);
+      return Array.isArray(list) && list.every(t => !validateTask(t)) ? list : null;
+    } catch (err) { return null; }
+  }
+  function storeWrite(list) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch (err) { /* Speichern nicht möglich */ }
+  }
+  let tasks = storeRead() || clone(SAMPLE_TASKS);
+
+  const tasksOfMode = () => tasks.filter(t => t.mode === state.mode);
+  function currentTask() {
+    const list = tasksOfMode();
+    if (!list.length) return null;
+    state.idx[state.mode] = clamp(state.idx[state.mode], 0, list.length - 1);
+    return list[state.idx[state.mode]];
+  }
+  function loadTask() {
+    state.p[state.mode] = freshParams(state.mode);
+    state.feedback = null;
+  }
+
+  /* ---------- Regler aufbauen ---------- */
+  const rows = {};
+  ['a', 'b', 'c', 'd', 'e'].forEach(k => {
+    const [lo, hi] = RANGE[k];
+    const input = h('input', { type: 'range', id: `slider-${k}`, min: lo, max: hi, step: STEP });
+    const output = h('output', { id: `val-${k}`, for: `slider-${k}` });
+    const minus = h('button', { class: 'step', type: 'button', id: `minus-${k}`, 'aria-label': `${k} um 0,1 verkleinern`, text: MINUS });
+    const plus = h('button', { class: 'step', type: 'button', id: `plus-${k}`, 'aria-label': `${k} um 0,1 vergrößern`, text: '+' });
+    const change = v => {
+      state.p[state.mode][k] = clamp(snap(v), lo, hi);
+      state.feedback = null;
+      render();
+    };
+    input.oninput = () => change(Number(input.value));
+    minus.onclick = () => change(state.p[state.mode][k] - STEP);
+    plus.onclick = () => change(state.p[state.mode][k] + STEP);
+    const row = h('div', { class: 'param', style: `--c:var(--p${k})` },
+      h('div', { class: 'param-head' },
+        h('label', { for: `slider-${k}` }, h('span', { class: 'letter', text: k }), h('span', { class: 'pname', text: NAMES[k] })),
+        output),
+      h('div', { class: 'param-ctl' }, minus, input, plus,
+        h('div', { class: 'scale', 'aria-hidden': 'true' },
+          h('span', { text: fmt(lo) }), h('span', { text: '0' }), h('span', { text: fmt(hi) }))));
+    rows[k] = { row, input, output, minus, plus };
+    $('sliders').append(row);
+  });
+
+  const TOGGLES = [
+    { k: 'vertex', label: 'Scheitelpunkt' },
+    { k: 'axis', label: 'Symmetrieachse' },
+    { k: 'yint', label: 'Schnittpunkt mit der y-Achse' },
+    { k: 'roots', label: 'Nullstellen' },
+    { k: 'vform', label: 'Scheitelpunktform', only: 3 },
+    { k: 'trail', label: 'Bahn des Scheitelpunkts bei b', only: 3 }
+  ];
+  TOGGLES.forEach(t => {
+    const box = h('input', { type: 'checkbox', id: `show-${t.k}` });
+    box.checked = state.show[t.k];
+    box.onchange = () => { state.show[t.k] = box.checked; render(); };
+    t.el = h('label', { class: 'toggle', for: `show-${t.k}` }, box, t.label);
+    $('toggles').append(t.el);
+  });
+
+  /* ---------- Erklärtexte ---------- */
+  function units(v) {
+    const n = Math.abs(v);
+    const prefix = isExact(n) ? '' : 'etwa ';
+    return `${prefix}${fmt(n)} ${n === 1 ? 'Einheit' : 'Einheiten'}`;
+  }
+  function shiftText(x, y, onlyY) {
+    const parts = [];
+    if (!onlyY && round2(x) !== 0) parts.push(`um ${units(x)} nach ${x > 0 ? 'rechts' : 'links'}`);
+    if (round2(y) !== 0) parts.push(`um ${units(y)} nach ${y > 0 ? 'oben' : 'unten'}`);
+    return parts.length ? parts.join(' und ') : 'nicht verschoben';
+  }
+  function pointText(name, x, y) {
+    const exact = isExact(x) && isExact(y);
+    return `${name}${exact ? '' : ' ≈ '}(${fmt(x)}|${fmt(y)})`;
+  }
+  const eqSign = v => (isExact(v) ? '=' : '≈');
+
+  function renderFacts(c, p) {
+    const out = [];
+    const add = (dt, dd, math) => out.push(h('dt', { text: dt }), h('dd', math ? { class: 'math' } : {}, dd));
+    if (c.A !== 0) {
+      const a = p.a, abs = Math.abs(a);
+      const v = vertexOf(c);
+      add('Öffnung', a > 0 ? 'nach oben geöffnet' : 'nach unten geöffnet');
+      add('Form', abs === 1 ? 'kongruent zur Normalparabel'
+        : `${abs > 1 ? 'gestreckt' : 'gestaucht'}, Streckfaktor a = ${fmt(a)}`);
+      add('Verschiebung', shiftText(v.x, v.y, state.mode === 1));
+      const visible = viewport && v.x >= viewport.xmin && v.x <= viewport.xmax && v.y >= viewport.ymin && v.y <= viewport.ymax;
+      if (state.show.vertex) add('Scheitelpunkt', pointText('S', v.x, v.y) + (visible ? '' : ' (außerhalb des Bildes)'));
+      if (state.show.axis) add('Symmetrieachse', `x ${eqSign(v.x)} ${fmt(v.x)}`);
+      if (state.show.vform && state.mode === 3) {
+        const inexact = !isExact(v.x) || !isExact(v.y);
+        const dd = h('span');
+        dd.innerHTML = `${FX} ${inexact ? '≈' : '='} ${vertexBody(a, round2(v.x), round2(v.y), painter(false))}`;
+        add('Scheitelpunktform', dd, true);
+      }
+    }
+    if (state.show.yint) {
+      add('y-Achse', pointText('', 0, c.C) + (state.mode === 3 ? ', c ist der y-Achsenabschnitt' : ''));
+    }
+    if (state.show.roots) {
+      const r = rootsOf(c);
+      let text;
+      if (r === 'all') text = 'jede Stelle, der Graph liegt auf der x-Achse';
+      else if (!r.length) text = 'keine, der Graph schneidet die x-Achse nicht';
+      else if (r.length === 1) text = `x ${eqSign(r[0])} ${fmt(r[0])}`;
+      else text = `x₁ ${eqSign(r[0])} ${fmt(r[0])} und x₂ ${eqSign(r[1])} ${fmt(r[1])}`;
+      add('Nullstellen', text);
+    }
+    $('facts').replaceChildren(...out);
+  }
+
+  /* ---------- Darstellung ---------- */
+  const canvas = $('graph');
+  const ctx = canvas.getContext('2d');
+  const plot = $('plot');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let viewport = null;
+  let colors = null;
+  let goal = coeffs(1, state.p[1]);
+  let shown = { ...goal };
+  let raf = 0;
+
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const get = n => cs.getPropertyValue(n).trim();
+    colors = {
+      sheet: get('--sheet'), ink: get('--ink'), muted: get('--muted'), grid: get('--grid'), major: get('--grid-major'),
+      graph: get('--graph'), ghost: get('--ghost'), target: get('--target'), trail: get('--pb'), yint: get('--pc')
+    };
+  }
+  const LABEL_FONT = '700 16px "Source Sans 3", "Segoe UI", system-ui, sans-serif';
+  const TICK_FONT = '400 15px "Source Sans 3", "Segoe UI", system-ui, sans-serif';
+  const AXIS_FONT = 'italic 600 21px "STIX Two Text", "Cambria Math", Cambria, serif';
+
+  function draw() {
+    const rect = plot.getBoundingClientRect();
+    const w = rect.width, ht = rect.height;
+    if (!w || !ht) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = Math.round(w * dpr), ch = Math.round(ht * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!colors) readColors();
+
+    const unit = Math.min(w, ht) / 20.9;
+    const cx = w / 2, cy = ht / 2;
+    const px = x => cx + x * unit;
+    const py = y => cy - y * unit;
+    const xmin = -cx / unit, xmax = cx / unit, ymax = cy / unit, ymin = -ymax;
+    viewport = { xmin, xmax, ymin, ymax };
+
+    ctx.fillStyle = colors.sheet;
+    ctx.fillRect(0, 0, w, ht);
+
+    const crisp = v => Math.round(v) + 0.5;
+    const gridLine = (x1, y1, x2, y2, color, width) => {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    };
+    for (let i = Math.ceil(xmin); i <= xmax; i++) {
+      const X0 = crisp(px(i));
+      gridLine(X0, 0, X0, ht, i % 5 === 0 ? colors.major : colors.grid, 1);
+    }
+    for (let i = Math.ceil(ymin); i <= ymax; i++) {
+      const Y0 = crisp(py(i));
+      gridLine(0, Y0, w, Y0, i % 5 === 0 ? colors.major : colors.grid, 1);
+    }
+
+    const ax = crisp(cx), ay = crisp(cy);
+    gridLine(0, ay, w, ay, colors.ink, 2);
+    gridLine(ax, 0, ax, ht, colors.ink, 2);
+    ctx.fillStyle = colors.ink;
+    ctx.beginPath(); ctx.moveTo(w, ay); ctx.lineTo(w - 13, ay - 6); ctx.lineTo(w - 13, ay + 6); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax - 6, 13); ctx.lineTo(ax + 6, 13); ctx.fill();
+    ctx.font = AXIS_FONT;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText('x', w - 8, ay - 7);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('y', ax + 11, 3);
+
+    const tick = unit >= 36 ? 1 : 2;
+    ctx.font = TICK_FONT; ctx.fillStyle = colors.muted;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let i = Math.ceil(xmin / tick) * tick; i <= xmax; i += tick) {
+      if (i !== 0 && px(i) < w - 22 && px(i) > 12) ctx.fillText(fmt(i), px(i), ay + 6);
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let i = Math.ceil(ymin / tick) * tick; i <= ymax; i += tick) {
+      if (i !== 0 && py(i) > 20 && py(i) < ht - 10) ctx.fillText(fmt(i), ax - 7, py(i));
+    }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('0', ax - 6, ay + 6);
+
+    const curve = (fn, color, width, dash) => {
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      for (let sx = -2; sx <= w + 2; sx += 1.5) {
+        const sy = clamp(py(fn((sx - cx) / unit)), -4000, 4000);
+        if (sx === -2) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+    const poly = c => x => c.A * x * x + c.B * x + c.C;
+
+    curve(x => x * x, colors.ghost, 3);
+
+    const task = state.tasksOpen ? currentTask() : null;
+    if (task) curve(poly(coeffs(task.mode, { ...DEFAULTS, ...task.target })), colors.target, 3.5, [11, 9]);
+
+    const c = goal;
+    if (state.mode === 3 && state.show.trail && c.A !== 0) curve(x => -c.A * x * x + c.C, colors.trail, 2.5, [3, 8]);
+
+    let vertex = null;
+    if (c.A !== 0) vertex = vertexOf(c);
+    if (state.show.axis && vertex) {
+      ctx.save();
+      ctx.strokeStyle = colors.muted; ctx.lineWidth = 2; ctx.setLineDash([9, 7]);
+      ctx.beginPath(); ctx.moveTo(px(vertex.x), 0); ctx.lineTo(px(vertex.x), ht); ctx.stroke();
+      ctx.restore();
+    }
+
+    curve(poly(shown), colors.graph, 4);
+
+    const inView = (x, y) => x >= xmin && x <= xmax && y >= ymin && y <= ymax;
+    const dot = (x, y, fill, stroke) => {
+      ctx.beginPath(); ctx.arc(px(x), py(y), 7, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke();
+    };
+    const pill = (text, sx, sy, color, anchor) => {
+      ctx.font = LABEL_FONT;
+      const bw = ctx.measureText(text).width + 14, bh = 26;
+      let x = anchor === 'left' ? sx : anchor === 'right' ? sx - bw : sx - bw / 2;
+      let y = sy - bh / 2;
+      x = clamp(x, 4, Math.max(4, w - bw - 4));
+      y = clamp(y, 4, Math.max(4, ht - bh - 4));
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 4); else ctx.rect(x, y, bw, bh);
+      ctx.fillStyle = colors.sheet; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = color; ctx.stroke();
+      ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + bw / 2, y + bh / 2 + 1);
+    };
+
+    if (state.show.axis && vertex) pill(`x ${eqSign(vertex.x)} ${fmt(vertex.x)}`, px(vertex.x), 18, colors.muted);
+
+    if (state.show.roots) {
+      const r = rootsOf(c);
+      if (Array.isArray(r)) r.forEach((x, i) => {
+        if (!inView(x, 0)) return;
+        dot(x, 0, colors.sheet, colors.ink);
+        const name = r.length === 2 ? `x${i ? '₂' : '₁'}` : 'x';
+        const side = r.length === 2 ? (i ? 'left' : 'right') : undefined;
+        const nudge = r.length === 2 ? (i ? -6 : 6) : 0;
+        pill(`${name} ${eqSign(x)} ${fmt(x)}`, px(x) + nudge, py(0) + (c.A < 0 ? 26 : -26), colors.ink, side);
+      });
+    }
+    const yOnVertex = state.show.vertex && vertex && Math.abs(vertex.x) < 1e-9;
+    if (state.show.yint && inView(0, c.C)) {
+      dot(0, c.C, colors.sheet, colors.yint);
+      if (!yOnVertex) pill(pointText('', 0, c.C), px(0) + 13, py(c.C), colors.yint, 'left');
+    }
+    if (state.show.vertex && vertex && inView(vertex.x, vertex.y)) {
+      dot(vertex.x, vertex.y, colors.graph, colors.sheet);
+      pill(pointText('S', vertex.x, vertex.y), px(vertex.x), py(vertex.y) + (c.A > 0 ? 28 : -28), colors.graph);
+    }
+  }
+
+  function tickTween() {
+    raf = 0;
+    let moving = false;
+    ['A', 'B', 'C'].forEach(k => {
+      const diff = goal[k] - shown[k];
+      if (Math.abs(diff) > 0.003) { shown[k] += diff * 0.3; moving = true; } else shown[k] = goal[k];
+    });
+    draw();
+    if (moving) raf = requestAnimationFrame(tickTween);
+  }
+  function schedule() {
+    if (reduceMotion.matches) { shown = { ...goal }; draw(); return; }
+    draw();
+    if (!raf) raf = requestAnimationFrame(tickTween);
+  }
+
+  function renderLegend() {
+    const item = (label, style) => h('span', {}, h('i', { class: 'sw', style }), label);
+    const items = [item('Dein Graph', ''), item('Normalparabel', 'border-top-color:var(--ghost)')];
+    if (state.tasksOpen && currentTask()) items.push(item('Zielparabel', 'border-top:4px dashed var(--target)'));
+    if (state.mode === 3 && state.show.trail && goal.A !== 0) items.push(item('Bahn des Scheitelpunkts', 'border-top:4px dotted var(--pb)'));
+    $('legend').replaceChildren(...items);
+  }
+
+  function renderTasks() {
+    const open = state.tasksOpen;
+    $('taskPanel').hidden = !open;
+    const toggle = $('tasksToggle');
+    toggle.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const list = tasksOfMode();
+    const task = currentTask();
+    $('taskPos').textContent = task ? `Aufgabe ${state.idx[state.mode] + 1} von ${list.length}` : 'Aufgaben';
+    $('taskText').textContent = task ? task.text : 'Für diese Form gibt es noch keine Aufgabe. Lege über „Aufgaben bearbeiten“ eine an.';
+    $('taskPrev').disabled = !task || state.idx[state.mode] === 0;
+    $('taskNext').disabled = !task || state.idx[state.mode] >= list.length - 1;
+    $('taskCheck').disabled = !task;
+    const fb = $('taskFeedback');
+    fb.hidden = !state.feedback;
+    if (state.feedback) {
+      fb.textContent = state.feedback.text;
+      fb.className = `feedback ${state.feedback.ok ? 'ok' : 'no'}`;
+    }
+  }
+
+  function render() {
+    const mode = state.mode, p = state.p[mode];
+    document.querySelectorAll('.tab').forEach(t => {
+      const on = Number(t.dataset.mode) === mode;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    Object.entries(rows).forEach(([k, r]) => {
+      const active = MODES[mode].includes(k);
+      r.row.hidden = !active;
+      if (!active) return;
+      const [lo, hi] = RANGE[k];
+      const v = p[k];
+      r.input.value = v;
+      r.input.setAttribute('aria-valuetext', fmt(v));
+      r.output.textContent = fmt(v);
+      r.minus.disabled = v <= lo;
+      r.plus.disabled = v >= hi;
+      const pct = (v - lo) / (hi - lo) * 100;
+      const zero = (0 - lo) / (hi - lo) * 100;
+      r.row.style.setProperty('--from', `${Math.min(pct, zero)}%`);
+      r.row.style.setProperty('--to', `${Math.max(pct, zero)}%`);
+    });
+
+    const eq = equationHTML(mode, p);
+    $('equation').innerHTML = eq;
+    canvas.setAttribute('aria-label', `Graph von ${$('equation').textContent}`);
+
+    TOGGLES.forEach(t => { t.el.hidden = Boolean(t.only) && t.only !== mode; });
+    goal = coeffs(mode, p);
+    $('zeroNotice').hidden = goal.A !== 0;
+    schedule();
+    renderFacts(goal, p);
+    renderLegend();
+    renderTasks();
+  }
+
+  /* ---------- Bedienung ---------- */
+  document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+      state.mode = Number(t.dataset.mode);
+      state.feedback = null;
+      if (state.tasksOpen) loadTask();
+      render();
+    };
+    t.onkeydown = ev => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      ev.preventDefault();
+      const next = ((state.mode - 1 + (ev.key === 'ArrowRight' ? 1 : 2)) % 3) + 1;
+      $(`tab-${next}`).focus();
+      $(`tab-${next}`).click();
+    };
+  });
+  $('reset').onclick = () => {
+    state.p[state.mode] = freshParams(state.mode);
+    state.feedback = null;
+    render();
+  };
+  $('tasksToggle').onclick = () => {
+    state.tasksOpen = !state.tasksOpen;
+    if (state.tasksOpen) loadTask();
+    state.feedback = null;
+    render();
+  };
+  const moveTask = delta => { state.idx[state.mode] += delta; loadTask(); render(); };
+  $('taskPrev').onclick = () => moveTask(-1);
+  $('taskNext').onclick = () => moveTask(1);
+  $('taskCheck').onclick = () => {
+    const task = currentTask();
+    if (!task) return;
+    const mine = coeffs(state.mode, state.p[state.mode]);
+    const aim = coeffs(task.mode, { ...DEFAULTS, ...task.target });
+    const same = k => Math.abs(mine[k] - aim[k]) < 1e-6;
+    if (same('A') && same('B') && same('C')) state.feedback = { ok: true, text: 'Getroffen! Dein Graph ist die gesuchte Parabel.' };
+    else if (!same('A')) state.feedback = { ok: false, text: 'Noch nicht getroffen. Die Form stimmt nicht: Prüfe a.' };
+    else state.feedback = { ok: false, text: 'Noch nicht getroffen. Die Form stimmt schon, die Lage noch nicht.' };
+    renderTasks();
+  };
+
+  /* ---------- Aufgaben-Editor ---------- */
+  let draft = [];
+  let samplesArmed = false;
+  const dialog = $('editor');
+
+  function edMessage(text, good) {
+    const el = $('edMsg');
+    el.hidden = !text;
+    el.textContent = text || '';
+    el.classList.toggle('good', Boolean(good));
+  }
+  function editorRow(t, i) {
+    const sel = h('select', { id: `ed-mode-${i}`, 'aria-label': `Form von Aufgabe ${i + 1}` },
+      [1, 2, 3].map(m => h('option', { value: m, text: FORM_TEXT[m] })));
+    sel.value = t.mode;
+    sel.onchange = () => {
+      const m = Number(sel.value);
+      const next = {};
+      MODES[m].forEach(k => { next[k] = t.target[k] !== undefined ? t.target[k] : DEFAULTS[k]; });
+      t.mode = m;
+      t.target = next;
+      renderEditor();
+    };
+    const text = h('textarea', { id: `ed-text-${i}`, rows: 2, maxlength: 300, 'aria-label': `Text von Aufgabe ${i + 1}` });
+    text.value = t.text;
+    text.oninput = () => { t.text = text.value; };
+    const params = MODES[t.mode].map(k => {
+      const [lo, hi] = RANGE[k];
+      const input = h('input', { type: 'number', id: `ed-${k}-${i}`, min: lo, max: hi, step: STEP, inputmode: 'decimal' });
+      input.value = t.target[k];
+      input.oninput = () => { t.target[k] = input.valueAsNumber; };
+      return h('label', { for: `ed-${k}-${i}` }, h('i', { style: `color:var(--p${k});font:italic 600 22px var(--font-math)`, text: k }), input);
+    });
+    const del = h('button', {
+      class: 'btn small', type: 'button', text: 'Löschen',
+      onclick: () => { draft.splice(i, 1); edMessage(''); renderEditor(); }
+    });
+    return h('div', { class: 'ed-row' },
+      h('div', { class: 'ed-top' }, h('strong', { text: `Aufgabe ${i + 1}` }), sel, del),
+      text,
+      h('div', { class: 'ed-params' }, params));
+  }
+  function renderEditor() {
+    $('edList').replaceChildren(...draft.map(editorRow));
+  }
+  function disarmSamples() {
+    samplesArmed = false;
+    $('edSamples').textContent = 'Beispielaufgaben wiederherstellen';
+  }
+  function checkDraft() {
+    for (let i = 0; i < draft.length; i++) {
+      if (!draft[i].text.trim()) draft[i].text = 'Treffe die gestrichelte Parabel genau.';
+      const err = validateTask(draft[i]);
+      if (err) return `Aufgabe ${i + 1}: ${err}`;
+    }
+    return null;
+  }
+  function encodeTasks(list) {
+    const json = JSON.stringify(list.map(t => [t.mode, t.text, MODES[t.mode].map(k => t.target[k])]));
+    let bin = '';
+    new TextEncoder().encode(json).forEach(b => { bin += String.fromCharCode(b); });
+    return CODE_PREFIX + btoa(bin);
+  }
+  function decodeTasks(code) {
+    const raw = code.replace(/\s+/g, '');
+    if (!raw.startsWith(CODE_PREFIX)) throw new Error('prefix');
+    const bin = atob(raw.slice(CODE_PREFIX.length));
+    const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(data)) throw new Error('format');
+    return data.map(item => {
+      if (!Array.isArray(item) || !MODES[item[0]] || !Array.isArray(item[2])) throw new Error('format');
+      const mode = item[0];
+      const target = {};
+      MODES[mode].forEach((k, i) => { target[k] = item[2][i]; });
+      const task = { mode, text: String(item[1]).slice(0, 300), target };
+      if (validateTask(task)) throw new Error('values');
+      return task;
+    });
+  }
+  function commitTasks(list) {
+    tasks = list;
+    storeWrite(tasks);
+    state.idx = { 1: 0, 2: 0, 3: 0 };
+    if (state.tasksOpen) loadTask();
+    render();
+  }
+  async function copyField(area) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(area.value);
+        return true;
+      }
+    } catch (err) { /* weiter mit Markieren */ }
+    area.focus();
+    area.select();
+    try { return document.execCommand('copy'); } catch (err) { return false; }
+  }
+
+  $('taskEdit').onclick = () => {
+    draft = clone(tasks);
+    disarmSamples();
+    edMessage('');
+    $('edCodeOut').value = '';
+    $('edCodeIn').value = '';
+    renderEditor();
+    dialog.showModal();
+  };
+  $('edAdd').onclick = () => {
+    const mode = state.mode;
+    draft.push({ mode, text: '', target: freshParams(mode) });
+    edMessage('');
+    renderEditor();
+    const last = $(`ed-text-${draft.length - 1}`);
+    last.scrollIntoView({ block: 'center' });
+    last.focus();
+  };
+  $('edSamples').onclick = () => {
+    if (!samplesArmed) {
+      samplesArmed = true;
+      $('edSamples').textContent = 'Wirklich alle Aufgaben ersetzen?';
+      return;
+    }
+    draft = clone(SAMPLE_TASKS);
+    disarmSamples();
+    edMessage('Beispielaufgaben eingesetzt. Speichere, um sie zu übernehmen.', true);
+    renderEditor();
+  };
+  $('edMakeCode').onclick = async () => {
+    const err = checkDraft();
+    if (err) { edMessage(err); return; }
+    const area = $('edCodeOut');
+    area.value = encodeTasks(draft);
+    const copied = await copyField(area);
+    edMessage(copied ? 'Code kopiert.' : 'Der Code ist markiert. Kopiere ihn mit Strg + C.', copied);
+  };
+  $('edImport').onclick = () => {
+    try {
+      const list = decodeTasks($('edCodeIn').value);
+      draft = clone(list);
+      commitTasks(list);
+      renderEditor();
+      $('edCodeIn').value = '';
+      edMessage(`${list.length} ${list.length === 1 ? 'Aufgabe' : 'Aufgaben'} übernommen.`, true);
+    } catch (err) {
+      edMessage('Dieser Code ist ungültig. Kopiere ihn noch einmal vollständig und füge ihn hier ein.');
+    }
+  };
+  $('edCancel').onclick = () => dialog.close();
+  $('edSave').onclick = () => {
+    const err = checkDraft();
+    if (err) { edMessage(err); return; }
+    commitTasks(clone(draft));
+    dialog.close();
+  };
+
+  /* ---------- Start ---------- */
+  new ResizeObserver(() => { draw(); renderFacts(goal, state.p[state.mode]); }).observe(plot);
+  const refreshColors = () => { colors = null; draw(); };
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshColors);
+  new MutationObserver(refreshColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  render();
+})();
+</script>
