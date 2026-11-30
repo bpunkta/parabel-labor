@@ -13,6 +13,7 @@
   --graph: #1546c8; --ghost: #a3b0c2; --target: #14233a;
   --pa: #c2185b; --pb: #6a3fb5; --pc: #2a7a33; --pd: #00766a; --pe: #b05600;
   --ok: #1d7a3e; --ok-bg: #e2f4e8; --warn: #9a4b00; --warn-bg: #fdf0df;
+  --f1: #0f8b8d; --f2: #d1495b; --f3: #b07800; --f4: #7b4fb0; --f5: #5d6d7e; --f6: #2e8b57;
   --font-ui: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --font-math: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif;
 }
@@ -23,6 +24,7 @@
     --graph: #7fb0ff; --ghost: #66768e; --target: #edf2fa;
     --pa: #ff7fac; --pb: #bba0ff; --pc: #8bdc90; --pd: #55d6c5; --pe: #ffb65c;
     --ok: #8fe3ab; --ok-bg: #173a29; --warn: #ffc27a; --warn-bg: #3f2c14;
+    --f1: #4fd1d3; --f2: #ff7a8a; --f3: #ffc845; --f4: #c3a3ff; --f5: #b4c1d2; --f6: #7ee0a8;
     color-scheme: dark;
   }
 }
@@ -32,6 +34,7 @@
   --graph: #7fb0ff; --ghost: #66768e; --target: #edf2fa;
   --pa: #ff7fac; --pb: #bba0ff; --pc: #8bdc90; --pd: #55d6c5; --pe: #ffb65c;
   --ok: #8fe3ab; --ok-bg: #173a29; --warn: #ffc27a; --warn-bg: #3f2c14;
+  --f1: #4fd1d3; --f2: #ff7a8a; --f3: #ffc845; --f4: #c3a3ff; --f5: #b4c1d2; --f6: #7ee0a8;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -49,11 +52,14 @@ i { font-style: italic; }
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.pin-btn { border-color: var(--graph); color: var(--graph); }
+.btn.pin-btn:hover:not(:disabled) { background: var(--graph); color: var(--sheet); border-color: var(--graph); }
 .brand { margin: 0; font: italic 600 26px/1 var(--font-math); white-space: nowrap; }
 .tabs { display: flex; gap: 6px; flex: 1 1 auto; flex-wrap: wrap; }
 .tab {
-  min-height: 48px; padding: 6px 16px; background: transparent; border: 2px solid transparent;
+  min-height: 48px; padding: 6px 12px; background: transparent; border: 2px solid transparent;
   border-radius: 6px; font: 400 22px/1.1 var(--font-math); cursor: pointer; white-space: nowrap;
 }
 .tab:hover { background: var(--sheet); }
@@ -72,6 +78,16 @@ i { font-style: italic; }
 .eqband { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; min-width: 0; }
 .equation { font: 400 clamp(30px, 3.6vw, 54px)/1.15 var(--font-math); white-space: nowrap; overflow-x: auto; max-width: 100%; }
 .pv { font-weight: 600; }
+.eqs { display: flex; flex-direction: column; gap: 2px; min-width: 0; max-width: 100%; }
+.equation2 { font: 400 clamp(20px, 2.2vw, 32px)/1.2 var(--font-math); white-space: nowrap; overflow-x: auto; max-width: 100%; }
+.eqlabel { font: 700 14px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-right: 10px; vertical-align: middle; }
+.pins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pin { --c: var(--pin); display: grid; grid-template-columns: 28px minmax(0, 1fr) 44px; align-items: center; gap: 10px; }
+.pin .sw { border-top-color: var(--pin); }
+.pin-eq { font: 400 21px/1.2 var(--font-math); overflow-x: auto; white-space: nowrap; min-width: 0; }
+.pin-name { color: var(--pin); font-weight: 600; }
+.pin .step { width: 44px; height: 44px; font-size: 24px; }
+.hint { margin: 0; color: var(--muted); font-size: 16px; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 7px; }
 .sw { width: 28px; height: 0; border-top: 4px solid var(--graph); }
@@ -178,14 +194,20 @@ textarea { width: 100%; resize: vertical; }
       <button class="tab" role="tab" id="tab-2" data-mode="2" type="button"><span class="tab-fx"><i>f</i>(<i>x</i>) = </span><i style="color:var(--pa)">a</i>(<i>x</i> − <i style="color:var(--pd)">d</i>)² + <i style="color:var(--pe)">e</i></button>
       <button class="tab" role="tab" id="tab-3" data-mode="3" type="button"><span class="tab-fx"><i>f</i>(<i>x</i>) = </span><i style="color:var(--pa)">a</i><i>x</i>² + <i style="color:var(--pb)">b</i><i>x</i> + <i style="color:var(--pc)">c</i></button>
     </div>
-    <button class="btn" id="reset" type="button">Regler zurücksetzen</button>
-    <button class="btn" id="tasksToggle" type="button" aria-expanded="false" aria-controls="taskPanel">Aufgaben</button>
+    <div class="actions">
+      <button class="btn pin-btn" id="pinBtn" type="button">Parabel fixieren</button>
+      <button class="btn" id="reset" type="button">Zurücksetzen</button>
+      <button class="btn" id="tasksToggle" type="button" aria-expanded="false" aria-controls="taskPanel">Aufgaben</button>
+    </div>
   </header>
 
   <main class="work">
     <section class="stage" aria-label="Graph">
       <div class="eqband">
-        <div class="equation" id="equation"></div>
+        <div class="eqs">
+          <div class="equation" id="equation"></div>
+          <div class="equation2" id="equation2" hidden></div>
+        </div>
         <div class="legend" id="legend"></div>
       </div>
       <div class="plot" id="plot"><canvas id="graph" role="img"></canvas></div>
@@ -209,6 +231,13 @@ textarea { width: 100%; resize: vertical; }
       </section>
 
       <section class="block" id="sliders" aria-label="Regler"></section>
+
+      <section class="block" id="pinBlock" hidden>
+        <h2>Fixierte Parabeln</h2>
+        <ul class="pins" id="pinList"></ul>
+        <p class="hint" id="pinFull" hidden>Es sind höchstens 6 Parabeln möglich. Entferne eine, um eine weitere zu fixieren.</p>
+        <button class="btn small" id="pinClear" type="button" style="align-self:flex-start">Alle entfernen</button>
+      </section>
 
       <section class="block">
         <h2>Vergleich mit der Normalparabel</h2>
@@ -269,6 +298,9 @@ textarea { width: 100%; resize: vertical; }
   const MINUS = '−';
   const STORE_KEY = 'parabel-labor-aufgaben-v1';
   const CODE_PREFIX = 'PARABEL1-';
+  const PIN_MAX = 6;
+  const SUBS = '₀₁₂₃₄₅₆₇₈₉';
+  const pinName = slot => `f${SUBS[slot + 1]}`;
 
   const SAMPLE_TASKS = [
     { mode: 1, text: 'Stelle die Regler so ein, dass dein Graph die gestrichelte Parabel genau trifft.', target: { a: 2, e: -3 } },
@@ -299,10 +331,11 @@ textarea { width: 100%; resize: vertical; }
   }
 
   /* ---------- Zahlen und Mathematik ---------- */
-  const round2 = x => Math.sign(x) * Math.round(Math.abs(x) * 100) / 100;
+  const roundTo = (x, dp) => { const f = 10 ** dp; return Math.sign(x) * Math.round(Math.abs(x) * f) / f; };
+  const round2 = x => roundTo(x, 2);
   const isExact = x => Math.abs(x - round2(x)) < 1e-9;
-  function fmt(x) {
-    const r = round2(x);
+  function fmt(x, dp = 2) {
+    const r = roundTo(x, dp);
     if (r === 0) return '0';
     return (r < 0 ? MINUS : '') + String(Math.abs(r)).replace('.', ',');
   }
@@ -330,34 +363,47 @@ textarea { width: 100%; resize: vertical; }
   function painter(colored) {
     return (name, s) => colored ? `<span class="pv" style="color:var(--p${name})">${s}</span>` : s;
   }
-  function lead(v, name, P) {
+  function lead(v, name, P, dp = 2) {
     if (v === 1) return '';
     if (v === -1) return P(name, MINUS);
-    return P(name, fmt(v));
+    return P(name, fmt(v, dp));
   }
-  function tail(v, name, P) {
+  function tail(v, name, P, dp = 2) {
     if (v === 0) return '';
-    return ' ' + P(name, (v < 0 ? MINUS : '+') + ' ' + fmt(Math.abs(v)));
+    return ' ' + P(name, (v < 0 ? MINUS : '+') + ' ' + fmt(Math.abs(v), dp));
   }
   function vertexBody(a, d, e, P) {
     if (a === 0) return e === 0 ? '0' : P('e', fmt(e));
     const inner = d === 0 ? `${X}²` : `(${X} ${P('d', (d > 0 ? MINUS : '+') + ' ' + fmt(Math.abs(d)))})²`;
     return lead(a, 'a', P) + inner + tail(e, 'e', P);
   }
-  function normalBody(a, b, c, P) {
+  function normalBody(a, b, c, P, dp = 2) {
     let out = '';
-    if (a !== 0) out += lead(a, 'a', P) + `${X}²`;
+    if (a !== 0) out += lead(a, 'a', P, dp) + `${X}²`;
     if (b !== 0) {
-      if (out) out += ' ' + P('b', (b < 0 ? MINUS : '+') + ' ' + (Math.abs(b) === 1 ? '' : fmt(Math.abs(b)))) + X;
-      else out += lead(b, 'b', P) + X;
+      if (out) out += ' ' + P('b', (b < 0 ? MINUS : '+') + ' ' + (Math.abs(b) === 1 ? '' : fmt(Math.abs(b), dp))) + X;
+      else out += lead(b, 'b', P, dp) + X;
     }
-    if (c !== 0) out += out ? tail(c, 'c', P) : P('c', fmt(c));
+    if (c !== 0) out += out ? tail(c, 'c', P, dp) : P('c', fmt(c, dp));
     return out || '0';
   }
-  function equationHTML(mode, p) {
-    const P = painter(true);
+  function equationHTML(mode, p, P = painter(true), fx = FX) {
     const body = mode === 3 ? normalBody(p.a, p.b, p.c, P) : vertexBody(p.a, mode === 2 ? p.d : 0, p.e, P);
-    return `${FX} = ${body}`;
+    return `${fx} = ${body}`;
+  }
+  /* Die jeweils andere Form der aktuellen Gleichung (Modus 2: Normalform, Modus 3: Scheitelpunktform) */
+  function otherFormHTML(mode, p) {
+    if (mode === 2 && state.show.nform) {
+      const c = coeffs(2, p);
+      const r3 = x => roundTo(x, 3);
+      return `<span class="eqlabel">Normalform</span>${FX} = ${normalBody(c.A, r3(c.B), r3(c.C), painter(true), 3)}`;
+    }
+    if (mode === 3 && state.show.vform && p.a !== 0) {
+      const v = vertexOf(coeffs(3, p));
+      const sign = isExact(v.x) && isExact(v.y) ? '=' : '≈';
+      return `<span class="eqlabel">Scheitelpunktform</span>${FX} ${sign} ${vertexBody(p.a, round2(v.x), round2(v.y), painter(true))}`;
+    }
+    return '';
   }
 
   /* ---------- Zustand ---------- */
@@ -365,7 +411,8 @@ textarea { width: 100%; resize: vertical; }
   const state = {
     mode: 1,
     p: { 1: freshParams(1), 2: freshParams(2), 3: freshParams(3) },
-    show: { vertex: true, axis: false, yint: false, roots: false, vform: false, trail: false },
+    show: { vertex: true, axis: false, yint: false, roots: false, vform: false, nform: false, trail: false },
+    pins: [],
     tasksOpen: false,
     idx: { 1: 0, 2: 0, 3: 0 },
     feedback: null
@@ -441,6 +488,7 @@ textarea { width: 100%; resize: vertical; }
     { k: 'axis', label: 'Symmetrieachse' },
     { k: 'yint', label: 'Schnittpunkt mit der y-Achse' },
     { k: 'roots', label: 'Nullstellen' },
+    { k: 'nform', label: 'Normalform', only: 2 },
     { k: 'vform', label: 'Scheitelpunktform', only: 3 },
     { k: 'trail', label: 'Bahn des Scheitelpunkts bei b', only: 3 }
   ];
@@ -483,12 +531,6 @@ textarea { width: 100%; resize: vertical; }
       const visible = viewport && v.x >= viewport.xmin && v.x <= viewport.xmax && v.y >= viewport.ymin && v.y <= viewport.ymax;
       if (state.show.vertex) add('Scheitelpunkt', pointText('S', v.x, v.y) + (visible ? '' : ' (außerhalb des Bildes)'));
       if (state.show.axis) add('Symmetrieachse', `x ${eqSign(v.x)} ${fmt(v.x)}`);
-      if (state.show.vform && state.mode === 3) {
-        const inexact = !isExact(v.x) || !isExact(v.y);
-        const dd = h('span');
-        dd.innerHTML = `${FX} ${inexact ? '≈' : '='} ${vertexBody(a, round2(v.x), round2(v.y), painter(false))}`;
-        add('Scheitelpunktform', dd, true);
-      }
     }
     if (state.show.yint) {
       add('y-Achse', pointText('', 0, c.C) + (state.mode === 3 ? ', c ist der y-Achsenabschnitt' : ''));
@@ -521,7 +563,8 @@ textarea { width: 100%; resize: vertical; }
     const get = n => cs.getPropertyValue(n).trim();
     colors = {
       sheet: get('--sheet'), ink: get('--ink'), muted: get('--muted'), grid: get('--grid'), major: get('--grid-major'),
-      graph: get('--graph'), ghost: get('--ghost'), target: get('--target'), trail: get('--pb'), yint: get('--pc')
+      graph: get('--graph'), ghost: get('--ghost'), target: get('--target'), trail: get('--pb'), yint: get('--pc'),
+      pins: [1, 2, 3, 4, 5, 6].map(i => get(`--f${i}`))
     };
   }
   const LABEL_FONT = '700 16px "Source Sans 3", "Segoe UI", system-ui, sans-serif';
@@ -600,29 +643,9 @@ textarea { width: 100%; resize: vertical; }
       ctx.restore();
     };
     const poly = c => x => c.A * x * x + c.B * x + c.C;
-
-    curve(x => x * x, colors.ghost, 3);
-
-    const task = state.tasksOpen ? currentTask() : null;
-    if (task) curve(poly(coeffs(task.mode, { ...DEFAULTS, ...task.target })), colors.target, 3.5, [11, 9]);
-
-    const c = goal;
-    if (state.mode === 3 && state.show.trail && c.A !== 0) curve(x => -c.A * x * x + c.C, colors.trail, 2.5, [3, 8]);
-
-    let vertex = null;
-    if (c.A !== 0) vertex = vertexOf(c);
-    if (state.show.axis && vertex) {
-      ctx.save();
-      ctx.strokeStyle = colors.muted; ctx.lineWidth = 2; ctx.setLineDash([9, 7]);
-      ctx.beginPath(); ctx.moveTo(px(vertex.x), 0); ctx.lineTo(px(vertex.x), ht); ctx.stroke();
-      ctx.restore();
-    }
-
-    curve(poly(shown), colors.graph, 4);
-
     const inView = (x, y) => x >= xmin && x <= xmax && y >= ymin && y <= ymax;
-    const dot = (x, y, fill, stroke) => {
-      ctx.beginPath(); ctx.arc(px(x), py(y), 7, 0, Math.PI * 2);
+    const dot = (x, y, fill, stroke, r = 7) => {
+      ctx.beginPath(); ctx.arc(px(x), py(y), r, 0, Math.PI * 2);
       ctx.fillStyle = fill; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke();
     };
@@ -640,6 +663,46 @@ textarea { width: 100%; resize: vertical; }
       ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(text, x + bw / 2, y + bh / 2 + 1);
     };
+
+    curve(x => x * x, colors.ghost, 3);
+
+    /* Fixierte Parabeln: Kurve, Name am Parabelast, kleiner Scheitelpunkt */
+    state.pins.forEach(pin => {
+      const pc = coeffs(pin.mode, pin.p);
+      const color = colors.pins[pin.slot];
+      curve(poly(pc), color, 3);
+      let spot = null;
+      if (pc.A === 0) {
+        const y = pc.B * 2 + pc.C;
+        if (inView(2, y)) spot = { x: 2, y, side: 'left' };
+      } else {
+        const v = vertexOf(pc);
+        if (state.show.vertex && inView(v.x, v.y)) dot(v.x, v.y, color, colors.sheet, 5);
+        const dx = Math.sqrt(2 / Math.abs(pc.A));
+        for (const sx of [dx, -dx]) {
+          const x = v.x + sx, y = v.y + 2 * Math.sign(pc.A);
+          if (inView(x, y)) { spot = { x, y, side: sx > 0 ? 'left' : 'right' }; break; }
+        }
+      }
+      if (spot) pill(pinName(pin.slot), px(spot.x) + (spot.side === 'left' ? 10 : -10), py(spot.y), color, spot.side);
+    });
+
+    const task = state.tasksOpen ? currentTask() : null;
+    if (task) curve(poly(coeffs(task.mode, { ...DEFAULTS, ...task.target })), colors.target, 3.5, [11, 9]);
+
+    const c = goal;
+    if (state.mode === 3 && state.show.trail && c.A !== 0) curve(x => -c.A * x * x + c.C, colors.trail, 2.5, [3, 8]);
+
+    let vertex = null;
+    if (c.A !== 0) vertex = vertexOf(c);
+    if (state.show.axis && vertex) {
+      ctx.save();
+      ctx.strokeStyle = colors.muted; ctx.lineWidth = 2; ctx.setLineDash([9, 7]);
+      ctx.beginPath(); ctx.moveTo(px(vertex.x), 0); ctx.lineTo(px(vertex.x), ht); ctx.stroke();
+      ctx.restore();
+    }
+
+    curve(poly(shown), colors.graph, 4);
 
     if (state.show.axis && vertex) pill(`x ${eqSign(vertex.x)} ${fmt(vertex.x)}`, px(vertex.x), 18, colors.muted);
 
@@ -687,6 +750,23 @@ textarea { width: 100%; resize: vertical; }
     if (state.tasksOpen && currentTask()) items.push(item('Zielparabel', 'border-top:4px dashed var(--target)'));
     if (state.mode === 3 && state.show.trail && goal.A !== 0) items.push(item('Bahn des Scheitelpunkts', 'border-top:4px dotted var(--pb)'));
     $('legend').replaceChildren(...items);
+  }
+
+  function renderPins() {
+    $('pinBlock').hidden = !state.pins.length;
+    const full = state.pins.length >= PIN_MAX;
+    $('pinBtn').disabled = full;
+    $('pinFull').hidden = !full;
+    $('pinList').replaceChildren(...state.pins.map(pin => {
+      const name = pinName(pin.slot);
+      const eq = h('span', { class: 'pin-eq' });
+      eq.innerHTML = equationHTML(pin.mode, pin.p, painter(false), `<span class="pin-name"><i>f</i>${SUBS[pin.slot + 1]}</span>(<i>x</i>)`);
+      const del = h('button', {
+        class: 'step', type: 'button', id: `pin-del-${pin.slot}`, 'aria-label': `${name} entfernen`, text: '×',
+        onclick: () => { state.pins = state.pins.filter(x => x !== pin); render(); }
+      });
+      return h('li', { class: 'pin', style: `--pin:var(--f${pin.slot + 1})` }, h('i', { class: 'sw' }), eq, del);
+    }));
   }
 
   function renderTasks() {
@@ -737,6 +817,9 @@ textarea { width: 100%; resize: vertical; }
     const eq = equationHTML(mode, p);
     $('equation').innerHTML = eq;
     canvas.setAttribute('aria-label', `Graph von ${$('equation').textContent}`);
+    const other = otherFormHTML(mode, p);
+    $('equation2').hidden = !other;
+    $('equation2').innerHTML = other;
 
     TOGGLES.forEach(t => { t.el.hidden = Boolean(t.only) && t.only !== mode; });
     goal = coeffs(mode, p);
@@ -744,6 +827,7 @@ textarea { width: 100%; resize: vertical; }
     schedule();
     renderFacts(goal, p);
     renderLegend();
+    renderPins();
     renderTasks();
   }
 
@@ -768,6 +852,18 @@ textarea { width: 100%; resize: vertical; }
     state.feedback = null;
     render();
   };
+  $('pinBtn').onclick = () => {
+    if (state.pins.length >= PIN_MAX) return;
+    const used = new Set(state.pins.map(x => x.slot));
+    let slot = 0;
+    while (used.has(slot)) slot++;
+    state.pins.push({ slot, mode: state.mode, p: { ...state.p[state.mode] } });
+    state.pins.sort((u, v) => u.slot - v.slot);
+    state.p[state.mode] = freshParams(state.mode);
+    state.feedback = null;
+    render();
+  };
+  $('pinClear').onclick = () => { state.pins = []; render(); };
   $('tasksToggle').onclick = () => {
     state.tasksOpen = !state.tasksOpen;
     if (state.tasksOpen) loadTask();
